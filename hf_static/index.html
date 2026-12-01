@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GHOST-FIRMWARE LAB | Virtual ARM64 &amp; CAN-FD Security Twin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #050505; color: #e5e7eb; font-family: system-ui, -apple-system, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .glass { background: rgba(13, 17, 23, 0.86); border: 1px solid rgba(34, 197, 94, 0.22); backdrop-filter: blur(12px); }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+    <header class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="w-3 h-3 rounded-full bg-green-500 animate-pulse shadow-[0_0_12px_#22c55e]"></span>
+        <div>
+          <div class="mono text-lg font-bold text-white">GHOST-<span class="text-green-400">FIRMWARE</span> LAB <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">N1 • ARM64 &amp; CAN-FD TWIN</span></div>
+          <div class="mono text-[11px] text-gray-400">Virtual RK3568 ARM64 Yocto Twin • CAN-FD Oscilloscope &amp; Anomaly AI • Firmware Shannon Entropy Analyzer</div>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 mono text-xs">
+        <button class="tab-btn px-3 py-2 rounded-lg bg-green-500 text-black font-bold" data-tab="canfd">1. CAN-FD OSCILLOSCOPE</button>
+        <button class="tab-btn px-3 py-2 rounded-lg bg-white/5 text-gray-300 hover:text-white" data-tab="qemu">2. ARM64 QEMU CONSOLE</button>
+        <button class="tab-btn px-3 py-2 rounded-lg bg-white/5 text-gray-300 hover:text-white" data-tab="entropy">3. FIRMWARE ENTROPY</button>
+      </div>
+    </header>
+
+    <!-- TAB 1: CAN-FD OSCILLOSCOPE -->
+    <section id="tab-canfd" class="tab-pane grid lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-4 glass rounded-2xl p-4 space-y-4 mono text-xs">
+        <div class="text-green-400 font-bold border-b border-white/10 pb-2">VIRTUAL vcan0 • ANOMALY DETECTOR</div>
+        <div class="p-3 rounded-xl bg-black/60 border border-white/10 text-center space-y-1">
+          <div class="text-gray-400 text-[10px]">AI BUS STATE</div>
+          <div id="can-state" class="text-xl font-bold text-green-400">NORMAL</div>
+          <div id="can-conf" class="text-[11px] text-cyan-300">Confidence: 97% | Risk: 8/100</div>
+        </div>
+        <div class="space-y-2">
+          <div class="text-gray-400 text-[10px]">INJECT TELEMETRY / FAULT</div>
+          <button class="can-mode w-full py-2 rounded bg-green-500/20 border border-green-500/40 text-green-300 font-bold" data-mode="NORMAL">Normal Medical CAN-FD Stream</button>
+          <button class="can-mode w-full py-2 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300" data-mode="CAN_SPOOF">Inject Unauthorized UDS Spoof (0x7FF)</button>
+          <button class="can-mode w-full py-2 rounded bg-red-500/20 border border-red-500/40 text-red-300" data-mode="BUS_FLOOD">Inject Arbitration Bus-Off Flood (0x000)</button>
+          <button class="can-mode w-full py-2 rounded bg-purple-500/20 border border-purple-500/40 text-purple-300" data-mode="SYSCALL_INJECT">Inject Syscall / ptrace Anomaly</button>
+        </div>
+      </div>
+
+      <div class="lg:col-span-8 glass rounded-2xl p-4 space-y-4 mono text-xs">
+        <div>
+          <div class="text-green-400 mb-1.5">CAN-FD DIFFERENTIAL BUS OSCILLOSCOPE (CAN-H / CAN-L)</div>
+          <canvas id="scope-canvas" width="760" height="150" class="w-full rounded-lg bg-black border border-white/10"></canvas>
+        </div>
+        <div>
+          <div class="text-cyan-400 mb-1.5">LIVE VIRTUAL SOCKETCAN (vcan0) FRAMES</div>
+          <div id="can-frames" class="space-y-1 max-h-[210px] overflow-y-auto text-[11px]"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ARM64 QEMU CONSOLE -->
+    <section id="tab-qemu" class="tab-pane hidden grid lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-8 glass rounded-2xl p-4 space-y-3 mono text-xs">
+        <div class="text-green-400 font-bold border-b border-white/10 pb-2">QEMU ARM64 • ROCKCHIP RK3568 YOCTO TWIN</div>
+        <pre id="qemu-out" class="p-3 rounded-xl bg-black/85 border border-green-500/25 text-green-300 h-72 overflow-y-auto whitespace-pre-wrap"></pre>
+        <form id="qemu-form" class="flex gap-2">
+          <input id="qemu-cmd" type="text" placeholder="Type command: help, uname -a, candump vcan0, ps, dmesg" class="w-full bg-black/80 border border-white/15 rounded-lg px-3 py-2 text-white" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-green-500 text-black font-bold">RUN</button>
+        </form>
+      </div>
+      <div class="lg:col-span-4 glass rounded-2xl p-4 space-y-2 mono text-xs">
+        <div class="text-cyan-400 font-bold border-b border-white/10 pb-2">QUICK COMMANDS</div>
+        <button class="q-btn w-full text-left py-2 px-3 rounded bg-white/5 hover:bg-green-500/20 border border-white/10" data-cmd="uname -a">uname -a (Kernel &amp; Arch)</button>
+        <button class="q-btn w-full text-left py-2 px-3 rounded bg-white/5 hover:bg-green-500/20 border border-white/10" data-cmd="candump vcan0">candump vcan0 (CAN-FD)</button>
+        <button class="q-btn w-full text-left py-2 px-3 rounded bg-white/5 hover:bg-green-500/20 border border-white/10" data-cmd="ps">ps (Yocto Medical Daemons)</button>
+        <button class="q-btn w-full text-left py-2 px-3 rounded bg-white/5 hover:bg-green-500/20 border border-white/10" data-cmd="dmesg">dmesg (evdev &amp; CAN-FD)</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: FIRMWARE ENTROPY -->
+    <section id="tab-entropy" class="tab-pane hidden glass rounded-2xl p-4 space-y-4 mono text-xs">
+      <div class="flex flex-wrap justify-between items-center gap-3 border-b border-white/10 pb-3">
+        <div>
+          <div class="text-green-400 font-bold">FIRMWARE SHANNON ENTROPY ANALYZER</div>
+          <div class="text-gray-400 text-[11px]">Detects high-entropy packed/encrypted sections (&ge; 7.2 bits/byte) in firmware images</div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-ent-clean" class="px-3 py-1.5 rounded bg-green-500/20 border border-green-500/40 text-green-300">Sample Clean RootFS</button>
+          <button id="btn-ent-packed" class="px-3 py-1.5 rounded bg-red-500/20 border border-red-500/40 text-red-300">Sample Packed Backdoor</button>
+          <label class="px-3 py-1.5 rounded bg-cyan-500 text-black font-bold cursor-pointer">
+            Upload .bin / .img
+            <input id="fw-file" type="file" class="hidden" />
+          </label>
+        </div>
+      </div>
+      <div id="ent-summary" class="text-cyan-300"></div>
+      <canvas id="ent-canvas" width="900" height="220" class="w-full rounded-xl bg-black border border-white/10"></canvas>
+    </section>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

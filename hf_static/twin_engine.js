@@ -1,0 +1,107 @@
+/* GHOST-FIRMWARE LAB: Virtual CAN-FD Generator, Anomaly Scorer & Firmware Entropy Analyzer */
+
+export const ANOMALY_CLASSES = ["NORMAL", "CAN_SPOOF", "BUS_FLOOD", "SYSCALL_INJECT"];
+
+export const BASE_CAN_IDS = [
+  { id: "0x101", name: "VENT_PRESSURE", dlc: 16 },
+  { id: "0x102", name: "FLOW_SENSOR", dlc: 16 },
+  { id: "0x204", name: "VALVE_CTRL", dlc: 8 },
+  { id: "0x310", name: "SYS_HEARTBEAT", dlc: 8 },
+];
+
+export function generateCanFrame(attackMode = "NORMAL") {
+  const base = BASE_CAN_IDS[Math.floor(Math.random() * BASE_CAN_IDS.length)];
+  const hexByte = () => Math.floor(Math.random() * 256).toString(16).padStart(2, "0").toUpperCase();
+
+  if (attackMode === "CAN_SPOOF") {
+    return {
+      id: "0x7FF",
+      name: "UNAUTH_UDS_SPOOF",
+      dlc: 8,
+      deltaMs: 2,
+      syscallRisk: 0.25,
+      data: Array.from({ length: 8 }, hexByte).join(" "),
+      suspicious: true,
+    };
+  }
+  if (attackMode === "BUS_FLOOD") {
+    return {
+      id: "0x000",
+      name: "ARBITRATION_FLOOD",
+      dlc: 64,
+      deltaMs: 1,
+      syscallRisk: 0.35,
+      data: Array.from({ length: 12 }, hexByte).join(" ") + " ...",
+      suspicious: true,
+    };
+  }
+  if (attackMode === "SYSCALL_INJECT") {
+    return {
+      id: base.id,
+      name: base.name,
+      dlc: base.dlc,
+      deltaMs: 18,
+      syscallRisk: 0.92,
+      data: Array.from({ length: 8 }, hexByte).join(" "),
+      suspicious: true,
+    };
+  }
+  return {
+    id: base.id,
+    name: base.name,
+    dlc: base.dlc,
+    deltaMs: 15 + Math.floor(Math.random() * 12),
+    syscallRisk: 0.08 + Math.random() * 0.1,
+    data: Array.from({ length: 8 }, hexByte).join(" "),
+    suspicious: false,
+  };
+}
+
+export function scoreCanWindow(frames) {
+  if (!frames.length) return { label: "NORMAL", confidence: 0.95, score: 6 };
+  const recent = frames.slice(0, 16);
+  const spoofCount = recent.filter((f) => f.id === "0x7FF").length;
+  const floodCount = recent.filter((f) => f.deltaMs <= 3 && f.dlc >= 32).length;
+  const sysAvg = recent.reduce((a, b) => a + b.syscallRisk, 0) / recent.length;
+
+  if (floodCount >= 3) return { label: "BUS_FLOOD", confidence: 0.96, score: 92 };
+  if (spoofCount >= 2) return { label: "CAN_SPOOF", confidence: 0.94, score: 86 };
+  if (sysAvg > 0.55) return { label: "SYSCALL_INJECT", confidence: 0.91, score: 84 };
+  return { label: "NORMAL", confidence: 0.97, score: 8 };
+}
+
+/**
+ * Compute Shannon entropy (0..8 bits/byte) across chunks of a firmware buffer.
+ */
+export function analyzeFirmwareEntropy(bytes, chunks = 32) {
+  const len = bytes.length;
+  if (!len) return { avgEntropy: 0, chunkEntropies: [], suspiciousChunks: 0 };
+  const chunkSize = Math.max(1, Math.floor(len / chunks));
+  const chunkEntropies = [];
+  let sum = 0;
+  let suspiciousChunks = 0;
+
+  for (let c = 0; c < chunks; c++) {
+    const start = c * chunkSize;
+    const end = c === chunks - 1 ? len : Math.min(len, start + chunkSize);
+    const slice = bytes.subarray(start, end);
+    const counts = new Uint32Array(256);
+    for (let i = 0; i < slice.length; i++) counts[slice[i]]++;
+    let ent = 0;
+    for (let b = 0; b < 256; b++) {
+      if (counts[b] > 0) {
+        const p = counts[b] / slice.length;
+        ent -= p * Math.log2(p);
+      }
+    }
+    const rounded = +ent.toFixed(2);
+    chunkEntropies.push(rounded);
+    sum += rounded;
+    if (rounded >= 7.2) suspiciousChunks++;
+  }
+  return {
+    avgEntropy: +(sum / chunkEntropies.length).toFixed(2),
+    chunkEntropies,
+    suspiciousChunks,
+  };
+}
