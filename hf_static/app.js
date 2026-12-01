@@ -1,4 +1,4 @@
-import { generateCanFrame, scoreCanWindow, analyzeFirmwareEntropy } from "./twin_engine.js";
+import { generateCanFrame, tryAutoLoadCanOnnx, scoreCanWindowWithOnnx, analyzeFirmwareEntropy } from "./twin_engine.js";
 
 // --- TABS ---
 const tabs = document.querySelectorAll(".tab-btn");
@@ -54,16 +54,23 @@ function drawScope(frame) {
   sCtx.stroke();
 }
 
-setInterval(() => {
+tryAutoLoadCanOnnx();
+
+setInterval(async () => {
   const f = generateCanFrame(canMode);
   canHistory.unshift(f);
   if (canHistory.length > 32) canHistory.pop();
   drawScope(f);
 
-  const diag = scoreCanWindow(canHistory);
+  const diag = await scoreCanWindowWithOnnx(canHistory);
   const stEl = document.getElementById("can-state");
   stEl.textContent = diag.label;
   stEl.className = diag.label === "NORMAL" ? "text-xl font-bold text-green-400" : "text-xl font-bold text-red-400";
+  const engEl = document.getElementById("can-engine");
+  if (engEl) {
+    engEl.textContent = diag.engine;
+    engEl.className = diag.engine === "ONNX 1D-CNN" ? "text-green-400 font-bold" : "text-amber-300";
+  }
   document.getElementById("can-conf").textContent = `Confidence: ${Math.round(diag.confidence * 100)}% | Risk: ${diag.score}/100`;
 
   document.getElementById("can-frames").innerHTML = canHistory.slice(0, 10).map((item) => {

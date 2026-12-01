@@ -67,7 +67,50 @@ export function scoreCanWindow(frames) {
   if (floodCount >= 3) return { label: "BUS_FLOOD", confidence: 0.96, score: 92 };
   if (spoofCount >= 2) return { label: "CAN_SPOOF", confidence: 0.94, score: 86 };
   if (sysAvg > 0.55) return { label: "SYSCALL_INJECT", confidence: 0.91, score: 84 };
-  return { label: "NORMAL", confidence: 0.97, score: 8 };
+  return { label: "NORMAL", confidence: 0.97, score: 8, engine: "HEURISTIC" };
+}
+
+let canOnnxSession = null;
+
+export async function tryAutoLoadCanOnnx() {
+  if (!window.ort) return false;
+  try {
+    const res = await fetch("./can_anomaly.onnx", { method: "HEAD" });
+    if (!res.ok) return false;
+    canOnnxSession = await window.ort.InferenceSession.create("./can_anomaly.onnx", { executionProviders: ["wasm"] });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function scoreCanWindowWithOnnx(frames) {
+  if (!canOnnxSession || frames.length < 32) {
+    const fb = scoreCanWindow(frames);
+    return { ...fb, engine: "HEURISTIC" };
+  }
+  const win = frames.slice(0, 32).reverse();
+  const data = new Float32Array(4 * 32);
+  for (let i = 0; i < 32; i++) {
+    const f = win[i];
+    const idVal = parseInt(f.id, 16) || 0x101;
+    data[0 * 32 + i] = Math.min(1.0, idVal / 0x7FF);
+    data[1 * 32 + i] = Math.min(1.0, f.dlc / 64.0);
+    data[2 * 32 + i] = Math.min(1.0, f.deltaMs / 30.0);
+    data[3 * 32 + i] = Math.min(1.0, f.syscallRisk);
+  }
+  const tensor = new window.ort.Tensor("float32", data, [1, 4, 32]);
+  const out = await canOnnxSession.run({ telemetry: tensor });
+  const logits = Array.from(out.logits.data);
+  const maxL = Math.max(...logits);
+  const exps = logits.map((v) => Math.exp(v - maxL));
+  const sum = exps.reduce((a, b) => a + b, 0);
+  const probs = exps.map((e) => e / sum);
+  let bestIdx = 0;
+  for (let i = 1; i < probs.length; i++) if (probs[i] > probs[bestIdx]) bestIdx = i;
+  const label = ANOMALY_CLASSES[bestIdx] || "NORMAL";
+  const riskScore = label === "NORMAL" ? Math.round((1 - probs[0]) * 30) : Math.round(65 + probs[bestIdx] * 35);
+  return { label, confidence: probs[bestIdx], score: riskScore, engine: "ONNX 1D-CNN" };
 }
 
 /**

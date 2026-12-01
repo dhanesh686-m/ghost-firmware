@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GHOST-FIRMWARE LAB | Virtual ARM64 &amp; CAN-FD Security Twin</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
   <style>
     body { background: #050505; color: #e5e7eb; font-family: system-ui, -apple-system, sans-serif; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
@@ -33,7 +34,7 @@
       <div class="lg:col-span-4 glass rounded-2xl p-4 space-y-4 mono text-xs">
         <div class="text-green-400 font-bold border-b border-white/10 pb-2">VIRTUAL vcan0 • ANOMALY DETECTOR</div>
         <div class="p-3 rounded-xl bg-black/60 border border-white/10 text-center space-y-1">
-          <div class="text-gray-400 text-[10px]">AI BUS STATE</div>
+          <div class="text-gray-400 text-[10px]">AI BUS STATE • <span id="can-engine" class="text-amber-300">HEURISTIC</span></div>
           <div id="can-state" class="text-xl font-bold text-green-400">NORMAL</div>
           <div id="can-conf" class="text-[11px] text-cyan-300">Confidence: 97% | Risk: 8/100</div>
         </div>
