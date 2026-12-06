@@ -20,6 +20,7 @@ tabs.forEach((btn) => {
 // --- TAB 1: CAN-FD OSCILLOSCOPE ---
 let canMode = "NORMAL";
 let activeDbc = new Map();
+let liveFramesSeen = 0;
 // Pre-seed 32 frames so ONNX 1D-CNN activates immediately on load instead of waiting 32 * 550ms (~17.6s)
 const canHistory = Array.from({ length: 32 }, () => generateCanFrame("NORMAL"));
 const scopeCanvas = document.getElementById("scope-canvas");
@@ -62,6 +63,7 @@ tryAutoLoadCanOnnx();
 
 setInterval(async () => {
   const f = generateCanFrame(canMode);
+  liveFramesSeen++;
   canHistory.unshift(f);
   if (canHistory.length > 32) canHistory.pop();
   drawScope(f);
@@ -72,7 +74,8 @@ setInterval(async () => {
   stEl.className = diag.label === "NORMAL" ? "text-xl font-bold text-green-400" : "text-xl font-bold text-red-400";
   const engEl = document.getElementById("can-engine");
   if (engEl) {
-    engEl.textContent = diag.engine;
+    const warmup = liveFramesSeen < 32 ? " (warm-up: synthetic baseline)" : "";
+    engEl.textContent = `${diag.engine}${warmup}`;
     engEl.className = diag.engine === "ONNX 1D-CNN" ? "text-green-400 font-bold" : "text-amber-300";
   }
   document.getElementById("can-conf").textContent = `Confidence: ${Math.round(diag.confidence * 100)}% | Risk: ${diag.score}/100`;
