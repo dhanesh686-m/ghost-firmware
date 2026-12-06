@@ -59,7 +59,7 @@ The Firmware Analyzer tab (`#ent-canvas`) renders a 32-chunk Shannon entropy bar
 | --- | --- | --- |
 | DBC Parser (`dbc_parser.js`) | **Verified** | Cross-checked against Python `cantools==45.3.1` on 5 messages including Motorola `@0` big-endian & signed signals (`tests/dbc_parser.test.mjs`). |
 | Firmware Entropy & Magic-Byte Detector (`twin_engine.js`) | **Verified** | Tested on synthetic SquashFS vs. unknown high-entropy sections and a real `gzip` binary fixture (`tests/twin_engine.test.mjs`). |
-| UDS (ISO 14229) & J1939 Decoders (`protocol_decoders.js`) | **Verified** | Unit-tested for positive (`+0x40`), negative (`0x7F` NRC), and 29-bit J1939 PGN/SPN extraction (`tests/protocol_decoders.test.mjs`). |
-| CAN-FD Bit-Timing Calculator (`protocol_decoders.js`) | **Verified** | Unit-tested for nominal/data phase bitrate and sample point math (`tests/protocol_decoders.test.mjs`). |
+| UDS (ISO 14229) & J1939 Decoders (`protocols.js`) | **Verified** | Unit-tested for positive (`+0x40`), negative (`0x7F` NRC), and 29-bit J1939 PGN/SPN extraction (`tests/protocols.test.mjs`). |
+| CAN-FD Bit-Timing Calculator (`protocols.js`) | **Verified** | Unit-tested for nominal/data phase bitrate and sample point math (`tests/protocols.test.mjs`). |
 | `can_anomaly.onnx` & `scoreCanWindow()` | **Synthetic** | Trained on mixed easy+hard synthetic CAN windows (`seed=42`, `val_acc=0.9675`); held-out (`seed=2026`): `100.0%` easy / `93.75%` hard (ONNX), `25.00%` easy / `25.25%` hard (heuristic). See [MODEL_CARD.md](MODEL_CARD.md). |
 | Live CAN Bus / QEMU RK3568 Telemetry | **Simulated** | Generated in-browser (`generateCanFrame()`) with a 32-frame `"warm-up: synthetic baseline"` pre-seed. See [docs/SOCKETCAN.md](docs/SOCKETCAN.md) for real `vcan0` / `candump` usage. |
