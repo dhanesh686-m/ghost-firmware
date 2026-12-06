@@ -49,6 +49,8 @@ class GhostAnomalyNet(nn.Module):
 
 
 def main():
+    np.random.seed(42)
+    torch.manual_seed(42)
     xs, ys = [], []
     for c in range(len(CLASSES)):
         for _ in range(500):

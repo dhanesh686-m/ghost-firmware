@@ -1,0 +1,5 @@
+torch==2.15.0
+onnx==1.23.2
+onnxruntime==1.32.0
+numpy==2.5.5
+cantools==45.3.1
