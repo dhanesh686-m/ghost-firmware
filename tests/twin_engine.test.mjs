@@ -77,3 +77,13 @@ test("analyzeFirmwareEntropy does NOT flag high-entropy SquashFS section, but fl
   assert.equal(res.sections[1].suspicious, true);
   assert.equal(res.suspiciousChunks, 1);
 });
+
+test("analyzeFirmwareEntropy detects real GZIP high-entropy fixture as non-suspicious", async () => {
+  const fs = await import("node:fs");
+  const gzBytes = new Uint8Array(fs.readFileSync(new URL("./fixtures/sample_high_entropy.gz", import.meta.url)));
+  const res = analyzeFirmwareEntropy(gzBytes, 1);
+  assert.equal(res.sections[0].magicType, "GZIP");
+  assert.ok(res.sections[0].entropy > 7.2, `Expected high entropy > 7.2, got ${res.sections[0].entropy}`);
+  assert.equal(res.sections[0].suspicious, false);
+  assert.equal(res.suspiciousChunks, 0);
+});
