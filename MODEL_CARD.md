@@ -53,3 +53,12 @@ Re-run command:
 ### Heuristic (`scoreCanWindow`) — Easy (`ACC=0.2500`) & Hard (`ACC=0.2525`)
 - **Easy Set:** `NORMAL` (`P=0.2500 R=1.0000 F1=0.4000`), all other classes `0.0000`. CM: `[[100,0,0,0],[100,0,0,0],[100,0,0,0],[100,0,0,0]]`.
 - **Hard Set:** `NORMAL` (`P=0.2506 R=1.0000 F1=0.4008`), `SYSCALL_INJECT` (`P=1.0000 R=0.0100 F1=0.0198`), `CAN_SPOOF`/`BUS_FLOOD` `0.0000`. CM: `[[100,0,0,0],[100,0,0,0],[100,0,0,0],[99,0,0,1]]`.
+
+## Known Failure Modes
+- **Most confused classes on the hard set (`seed=2026`):**
+  - `NORMAL` false positives: **17/100** `NORMAL` windows are misclassified — **9** as `SYSCALL_INJECT` and **8** as `CAN_SPOOF` (recall `0.8300`).
+  - `CAN_SPOOF` misses: **4/100** `CAN_SPOOF` windows are missed as `NORMAL`, and **3/100** are misclassified as `SYSCALL_INJECT`.
+  - `SYSCALL_INJECT` precision drop: **12** non-syscall windows (`9` `NORMAL`, `3` `CAN_SPOOF`) are flagged as `SYSCALL_INJECT`, lowering `SYSCALL_INJECT` precision to `0.8919`.
+  - `scoreCanWindow()` heuristic: relies on fixed thresholds on the newest 16 frames, predicting `NORMAL` for almost all windows (`25.00%` easy, `25.25%` hard).
+- **Synthetic-only disclaimer:** All training, validation, and test data is **100% synthetic**. These results say **nothing** about real vehicle or medical CAN-FD traffic.
+
