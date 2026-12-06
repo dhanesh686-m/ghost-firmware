@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  ANOMALY_CLASSES,
+  generateCanFrame,
+  scoreCanWindow,
+  analyzeFirmwareEntropy,
+} from "../hf_static/twin_engine.js";
+
+test("generateCanFrame produces expected structures for all modes", () => {
+  const normal = generateCanFrame("NORMAL");
+  assert.equal(normal.suspicious, false);
+  assert.ok(normal.deltaMs >= 15);
+
+  const spoof = generateCanFrame("CAN_SPOOF");
+  assert.equal(spoof.id, "0x7FF");
+  assert.equal(spoof.suspicious, true);
+
+  const flood = generateCanFrame("BUS_FLOOD");
+  assert.equal(flood.id, "0x000");
+  assert.equal(flood.dlc, 64);
+  assert.equal(flood.suspicious, true);
+
+  const sys = generateCanFrame("SYSCALL_INJECT");
+  assert.ok(sys.syscallRisk > 0.8);
+  assert.equal(sys.suspicious, true);
+});
+
+test("scoreCanWindow classifies normal, spoof, flood, and syscall windows", () => {
+  assert.equal(scoreCanWindow([]).label, "NORMAL");
+
+  const normalWin = Array.from({ length: 16 }, () => generateCanFrame("NORMAL"));
+  assert.equal(scoreCanWindow(normalWin).label, "NORMAL");
+
+  const spoofWin = Array.from({ length: 5 }, () => generateCanFrame("CAN_SPOOF"));
+  assert.equal(scoreCanWindow(spoofWin).label, "CAN_SPOOF");
+
+  const floodWin = Array.from({ length: 5 }, () => generateCanFrame("BUS_FLOOD"));
+  assert.equal(scoreCanWindow(floodWin).label, "BUS_FLOOD");
+
+  const sysWin = Array.from({ length: 5 }, () => generateCanFrame("SYSCALL_INJECT"));
+  assert.equal(scoreCanWindow(sysWin).label, "SYSCALL_INJECT");
+  assert.ok(ANOMALY_CLASSES.includes("SYSCALL_INJECT"));
+});
+
+test("analyzeFirmwareEntropy handles empty, uniform, high-entropy, and small buffers", () => {
+  const empty = analyzeFirmwareEntropy(new Uint8Array(0));
+  assert.equal(empty.avgEntropy, 0);
+  assert.equal(empty.chunkEntropies.length, 0);
+
+  const uniform = analyzeFirmwareEntropy(new Uint8Array(1024).fill(0x41), 16);
+  assert.equal(uniform.avgEntropy, 0);
+  assert.equal(uniform.suspiciousChunks, 0);
+
+  const small = analyzeFirmwareEntropy(new Uint8Array([1, 2, 3, 4, 5]), 32);
+  assert.equal(small.chunkEntropies.length, 5);
+
+  const high = new Uint8Array(4096);
+  for (let i = 0; i < high.length; i++) high[i] = i % 256;
+  const highRes = analyzeFirmwareEntropy(high, 8);
+  assert.equal(highRes.avgEntropy, 8);
+  assert.equal(highRes.suspiciousChunks, 8);
+});

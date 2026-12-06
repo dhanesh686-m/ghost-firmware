@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: JS syntax lint
+        run: |
+          node --check hf_static/twin_engine.js
+          node --check hf_static/app.js
+      - name: Run unit tests
+        run: node --test tests/twin_engine.test.mjs
