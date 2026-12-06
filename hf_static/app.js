@@ -1,4 +1,5 @@
 import { generateCanFrame, tryAutoLoadCanOnnx, scoreCanWindowWithOnnx, analyzeFirmwareEntropy } from "./twin_engine.js";
+import { parseDbc, decodeCanFrameWithDbc } from "./dbc_parser.js";
 
 // --- TABS ---
 const tabs = document.querySelectorAll(".tab-btn");
@@ -17,6 +18,7 @@ tabs.forEach((btn) => {
 
 // --- TAB 1: CAN-FD OSCILLOSCOPE ---
 let canMode = "NORMAL";
+let activeDbc = new Map();
 const canHistory = [];
 const scopeCanvas = document.getElementById("scope-canvas");
 const sCtx = scopeCanvas.getContext("2d");
@@ -85,11 +87,40 @@ setInterval(async () => {
     left.appendChild(strong);
     left.append(` (${item.name})`);
     const right = document.createElement("span");
-    right.textContent = `DLC:${item.dlc} Δ${item.deltaMs}ms | ${item.data}`;
+    const decoded = activeDbc.size ? decodeCanFrameWithDbc(activeDbc, item.id, item.data) : null;
+    right.textContent = decoded
+      ? decoded.signals.map((s) => `${s.name}:${s.value}${s.unit}`).join(" | ")
+      : `DLC:${item.dlc} Δ${item.deltaMs}ms | ${item.data}`;
     row.append(left, right);
     framesEl.appendChild(row);
   });
 }, 550);
+
+function applyDbcText(text, label) {
+  activeDbc = parseDbc(text);
+  document.getElementById("dbc-status").textContent = `${activeDbc.size} msgs (${label})`;
+}
+
+document.getElementById("btn-load-dbc").addEventListener("click", async () => {
+  const res = await fetch("./samples/medical_canfd.dbc");
+  applyDbcText(await res.text(), "medical_canfd.dbc");
+});
+
+const dbcDrop = document.getElementById("dbc-drop");
+const dbcFile = document.getElementById("dbc-file");
+dbcDrop.addEventListener("click", () => dbcFile.click());
+dbcDrop.addEventListener("dragover", (e) => { e.preventDefault(); dbcDrop.classList.add("border-green-400"); });
+dbcDrop.addEventListener("dragleave", () => dbcDrop.classList.remove("border-green-400"));
+dbcDrop.addEventListener("drop", async (e) => {
+  e.preventDefault();
+  dbcDrop.classList.remove("border-green-400");
+  const f = e.dataTransfer.files[0];
+  if (f) applyDbcText(await f.text(), f.name);
+});
+dbcFile.addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (f) applyDbcText(await f.text(), f.name);
+});
 
 // --- TAB 2: ARM64 QEMU CONSOLE ---
 const qemuOut = document.getElementById("qemu-out");

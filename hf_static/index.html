@@ -20,6 +20,16 @@
         <div>
           <div class="mono text-lg font-bold text-white">GHOST-<span class="text-green-400">FIRMWARE</span> LAB <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">N1 • SIMULATED ARM64 &amp; CAN-FD TWIN</span></div>
           <div class="mono text-[11px] text-gray-400">Simulated RK3568 Yocto Console • Synthetic CAN-FD Oscilloscope &amp; ONNX Anomaly AI • Client-Side Firmware Entropy Analyzer</div>
+        <div class="space-y-2 pt-2 border-t border-white/10">
+          <div class="flex justify-between items-center text-[10px] text-gray-400">
+            <span>DBC SIGNAL DECODER</span>
+            <span id="dbc-status" class="text-cyan-300">0 msgs</span>
+          </div>
+          <div id="dbc-drop" class="p-2 rounded-lg border border-dashed border-cyan-500/40 bg-black/50 text-center text-[11px] text-gray-300 cursor-pointer hover:border-cyan-400">
+            Drop .dbc file here or click Load Sample
+            <input id="dbc-file" type="file" accept=".dbc" class="hidden" />
+          </div>
+          <button id="btn-load-dbc" class="w-full py-1.5 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold">Load Sample medical_canfd.dbc</button>
         </div>
       </div>
       <div class="flex flex-wrap gap-2 mono text-xs">
@@ -44,6 +54,16 @@
           <button class="can-mode w-full py-2 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300" data-mode="CAN_SPOOF">Inject Unauthorized UDS Spoof (0x7FF)</button>
           <button class="can-mode w-full py-2 rounded bg-red-500/20 border border-red-500/40 text-red-300" data-mode="BUS_FLOOD">Inject Arbitration Bus-Off Flood (0x000)</button>
           <button class="can-mode w-full py-2 rounded bg-purple-500/20 border border-purple-500/40 text-purple-300" data-mode="SYSCALL_INJECT">Inject Syscall / ptrace Anomaly</button>
+        <div class="space-y-2 pt-2 border-t border-white/10">
+          <div class="flex justify-between items-center text-[10px] text-gray-400">
+            <span>DBC SIGNAL DECODER</span>
+            <span id="dbc-status" class="text-cyan-300">0 msgs</span>
+          </div>
+          <div id="dbc-drop" class="p-2 rounded-lg border border-dashed border-cyan-500/40 bg-black/50 text-center text-[11px] text-gray-300 cursor-pointer hover:border-cyan-400">
+            Drop .dbc file here or click Load Sample
+            <input id="dbc-file" type="file" accept=".dbc" class="hidden" />
+          </div>
+          <button id="btn-load-dbc" class="w-full py-1.5 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold">Load Sample medical_canfd.dbc</button>
         </div>
       </div>
 
@@ -55,6 +75,16 @@
         <div>
           <div class="text-cyan-400 mb-1.5">LIVE VIRTUAL SOCKETCAN (vcan0) FRAMES</div>
           <div id="can-frames" class="space-y-1 max-h-[210px] overflow-y-auto text-[11px]"></div>
+        <div class="space-y-2 pt-2 border-t border-white/10">
+          <div class="flex justify-between items-center text-[10px] text-gray-400">
+            <span>DBC SIGNAL DECODER</span>
+            <span id="dbc-status" class="text-cyan-300">0 msgs</span>
+          </div>
+          <div id="dbc-drop" class="p-2 rounded-lg border border-dashed border-cyan-500/40 bg-black/50 text-center text-[11px] text-gray-300 cursor-pointer hover:border-cyan-400">
+            Drop .dbc file here or click Load Sample
+            <input id="dbc-file" type="file" accept=".dbc" class="hidden" />
+          </div>
+          <button id="btn-load-dbc" class="w-full py-1.5 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold">Load Sample medical_canfd.dbc</button>
         </div>
       </div>
     </section>
@@ -92,6 +122,16 @@
             Upload .bin / .img
             <input id="fw-file" type="file" class="hidden" />
           </label>
+        <div class="space-y-2 pt-2 border-t border-white/10">
+          <div class="flex justify-between items-center text-[10px] text-gray-400">
+            <span>DBC SIGNAL DECODER</span>
+            <span id="dbc-status" class="text-cyan-300">0 msgs</span>
+          </div>
+          <div id="dbc-drop" class="p-2 rounded-lg border border-dashed border-cyan-500/40 bg-black/50 text-center text-[11px] text-gray-300 cursor-pointer hover:border-cyan-400">
+            Drop .dbc file here or click Load Sample
+            <input id="dbc-file" type="file" accept=".dbc" class="hidden" />
+          </div>
+          <button id="btn-load-dbc" class="w-full py-1.5 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold">Load Sample medical_canfd.dbc</button>
         </div>
       </div>
       <div id="ent-summary" class="text-cyan-300"></div>
