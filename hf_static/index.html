@@ -36,6 +36,7 @@
         <button class="tab-btn px-3 py-2 rounded-lg bg-green-500 text-black font-bold" data-tab="canfd">1. CAN-FD OSCILLOSCOPE</button>
         <button class="tab-btn px-3 py-2 rounded-lg bg-white/5 text-gray-300 hover:text-white" data-tab="qemu">2. ARM64 QEMU CONSOLE</button>
         <button class="tab-btn px-3 py-2 rounded-lg bg-white/5 text-gray-300 hover:text-white" data-tab="entropy">3. FIRMWARE ENTROPY</button>
+        <button class="tab-btn px-3 py-2 rounded-lg bg-white/5 text-gray-300 hover:text-white" data-tab="protocols">4. UDS / J1939 &amp; TIMING</button>
       </div>
     </header>
 
@@ -136,6 +137,43 @@
       </div>
       <div id="ent-summary" class="text-cyan-300"></div>
       <canvas id="ent-canvas" width="900" height="220" class="w-full rounded-xl bg-black border border-white/10"></canvas>
+    </section>
+
+    <!-- TAB 4: UDS / J1939 & CAN-FD BIT TIMING -->
+    <section id="tab-protocols" class="tab-pane hidden grid lg:grid-cols-12 gap-5 mono text-xs">
+      <div class="lg:col-span-6 glass rounded-2xl p-4 space-y-3">
+        <div class="text-green-400 font-bold border-b border-white/10 pb-2">UDS (ISO 14229) &amp; J1939 DECODER</div>
+        <div class="space-y-2">
+          <div class="text-gray-400 text-[10px]">UDS PAYLOAD (HEX)</div>
+          <div class="flex gap-2">
+            <input id="uds-input" type="text" value="7F 27 33" class="w-full bg-black/80 border border-white/15 rounded px-3 py-2 text-white" />
+            <button id="btn-uds" class="px-3 py-2 rounded bg-green-500 text-black font-bold">DECODE</button>
+          </div>
+          <div id="uds-out" class="p-2.5 rounded bg-black/60 border border-white/10 text-cyan-300"></div>
+        </div>
+        <div class="space-y-2 pt-2 border-t border-white/10">
+          <div class="text-gray-400 text-[10px]">J1939 29-BIT CAN ID (HEX)</div>
+          <div class="flex gap-2">
+            <input id="j1939-input" type="text" value="0x0CF00400" class="w-full bg-black/80 border border-white/15 rounded px-3 py-2 text-white" />
+            <button id="btn-j1939" class="px-3 py-2 rounded bg-cyan-500 text-black font-bold">EXTRACT</button>
+          </div>
+          <div id="j1939-out" class="p-2.5 rounded bg-black/60 border border-white/10 text-green-300"></div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 glass rounded-2xl p-4 space-y-3">
+        <div class="text-cyan-400 font-bold border-b border-white/10 pb-2">CAN-FD BIT-TIMING EXPLAINER (BRS)</div>
+        <div class="grid grid-cols-3 gap-2 text-[11px]">
+          <label>Clock (MHz)<input id="bt-clk" type="number" value="80" class="w-full mt-1 bg-black/80 border border-white/15 rounded px-2 py-1 text-white"></label>
+          <label>Nom Presc<input id="bt-np" type="number" value="2" class="w-full mt-1 bg-black/80 border border-white/15 rounded px-2 py-1 text-white"></label>
+          <label>Data Presc<input id="bt-dp" type="number" value="1" class="w-full mt-1 bg-black/80 border border-white/15 rounded px-2 py-1 text-white"></label>
+          <label>Nom TSEG1<input id="bt-nt1" type="number" value="63" class="w-full mt-1 bg-black/80 border border-white/15 rounded px-2 py-1 text-white"></label>
+          <label>Nom TSEG2<input id="bt-nt2" type="number" value="16" class="w-full mt-1 bg-black/80 border border-white/15 rounded px-2 py-1 text-white"></label>
+          <label>Data TSEG1/2<div class="flex gap-1 mt-1"><input id="bt-dt1" type="number" value="15" class="w-1/2 bg-black/80 border border-white/15 rounded px-1 py-1 text-white"><input id="bt-dt2" type="number" value="4" class="w-1/2 bg-black/80 border border-white/15 rounded px-1 py-1 text-white"></div></label>
+        </div>
+        <button id="btn-bt-calc" class="w-full py-2 rounded bg-green-500 text-black font-bold">COMPUTE NOMINAL &amp; BRS DATA PHASE</button>
+        <div id="bt-out" class="p-3 rounded bg-black/60 border border-white/10 text-gray-200 space-y-1"></div>
+      </div>
     </section>
   </div>
 

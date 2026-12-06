@@ -1,5 +1,6 @@
 import { generateCanFrame, tryAutoLoadCanOnnx, scoreCanWindowWithOnnx, analyzeFirmwareEntropy } from "./twin_engine.js";
 import { parseDbc, decodeCanFrameWithDbc } from "./dbc_parser.js";
+import { decodeUdsPayload, decodeJ1939Id, computeCanFdTiming } from "./protocols.js";
 
 // --- TABS ---
 const tabs = document.querySelectorAll(".tab-btn");
@@ -205,3 +206,37 @@ document.getElementById("fw-file").addEventListener("change", async (e) => {
 });
 
 document.getElementById("btn-ent-clean").click();
+
+// --- TAB 4: UDS / J1939 & CAN-FD BIT TIMING ---
+function renderUds() {
+  const r = decodeUdsPayload(document.getElementById("uds-input").value);
+  document.getElementById("uds-out").textContent = r.error
+    ? r.error
+    : `${r.type} | ${r.serviceId} ${r.serviceName}${r.nrc ? ` | NRC ${r.nrc} (${r.nrcName})` : ""}${r.dataBytes?.length ? ` | Data: ${r.dataBytes.join(" ")}` : ""}`;
+}
+function renderJ1939() {
+  const r = decodeJ1939Id(document.getElementById("j1939-input").value);
+  document.getElementById("j1939-out").textContent = r.error
+    ? r.error
+    : `Prio:${r.priority} | PGN:${r.pgn} (${r.pgnHex}) | SA:${r.sourceAddress} | ${r.pgnName} — ${r.spnHint}`;
+}
+function renderBitTiming() {
+  const res = computeCanFdTiming({
+    clockMhz: Number(document.getElementById("bt-clk").value),
+    nomPrescaler: Number(document.getElementById("bt-np").value),
+    nomTseg1: Number(document.getElementById("bt-nt1").value),
+    nomTseg2: Number(document.getElementById("bt-nt2").value),
+    dataPrescaler: Number(document.getElementById("bt-dp").value),
+    dataTseg1: Number(document.getElementById("bt-dt1").value),
+    dataTseg2: Number(document.getElementById("bt-dt2").value),
+  });
+  document.getElementById("bt-out").textContent =
+    `Nominal: ${res.nominal.bitrateKbps} kbps | BitTime: ${res.nominal.bitTimeNs} ns | SamplePt: ${res.nominal.samplePointPct}%\n` +
+    `Data (BRS): ${res.data.bitrateKbps} kbps | BitTime: ${res.data.bitTimeNs} ns | SamplePt: ${res.data.samplePointPct}%`;
+}
+document.getElementById("btn-uds").addEventListener("click", renderUds);
+document.getElementById("btn-j1939").addEventListener("click", renderJ1939);
+document.getElementById("btn-bt-calc").addEventListener("click", renderBitTiming);
+renderUds();
+renderJ1939();
+renderBitTiming();
