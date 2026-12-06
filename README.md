@@ -2,7 +2,7 @@
 
 Live Demo: **https://dhanesh686-m-ghost-firmware.static.hf.space**
 
-> **Simulation Notice:** The CAN-FD bus stream, differential oscilloscope, and ARM64 QEMU console are **synthetic browser-side simulations** for hardware-free testing. The Firmware Shannon Entropy analyzer runs **real client-side byte analysis** on uploaded `.bin`/`.img` files, and the anomaly detector runs a **real Kaggle-trained PyTorch 1D-CNN** (`can_anomaly.onnx`) via `onnxruntime-web` WASM.
+> **Simulation Notice:** The CAN-FD bus stream, differential oscilloscope, and ARM64 QEMU console are **synthetic browser-side simulations** for hardware-free testing. The Firmware Shannon Entropy analyzer runs **real client-side byte analysis** on uploaded `.bin`/`.img` files, and the anomaly classifier runs a **PyTorch 1D-CNN trained locally on synthetic data** (`can_anomaly.onnx`) via `onnxruntime-web` WASM.
 
 ## Screenshot / Demo Placeholder
 `![GHOST-FIRMWARE LAB Screenshot](docs/screenshot_placeholder.png)` *(Add a screenshot or GIF of the CAN-FD Oscilloscope & Entropy Analyzer here)*
@@ -11,7 +11,7 @@ Live Demo: **https://dhanesh686-m-ghost-firmware.static.hf.space**
 
 ```mermaid
 flowchart LR
-  K["Kaggle GPU Trainer (train_can_anomaly.py)"] -->|"Exports INT8/FP32"| O["can_anomaly.onnx (1x4x32)"]
+  K["Local PyTorch trainer (kaggle/train_can_anomaly.py, synthetic data)"] -->|"Exports ONNX"| O["can_anomaly.onnx (1x4x32)"]
   O -->|"Auto-loaded by"| W["onnxruntime-web (WASM)"]
   S["Synthetic CAN-FD Generator (vcan0)"] -->|"32-frame window"| W
   S -->|"Fallback"| H["Heuristic Window Scorer"]

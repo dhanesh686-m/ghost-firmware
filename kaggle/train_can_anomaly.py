@@ -1,5 +1,5 @@
 """
-Kaggle GPU Trainer for GHOST-FIRMWARE LAB (N1).
+PyTorch trainer (CPU or GPU) for GHOST-FIRMWARE LAB (N1).
 Trains a compact 1D-CNN / Sequence Anomaly Classifier on CAN-FD & syscall windows:
 Classes: ["NORMAL", "CAN_SPOOF", "BUS_FLOOD", "SYSCALL_INJECT"]
 Exports can_anomaly.onnx (with dynamo=False) for browser onnxruntime-web.
