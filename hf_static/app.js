@@ -173,10 +173,10 @@ function renderEntropy(bytes, label) {
   eCtx.fillStyle = "#030704";
   eCtx.fillRect(0, 0, w, h);
 
-  const barW = (w - 40) / res.chunkEntropies.length;
-  res.chunkEntropies.forEach((v, idx) => {
-    const bh = (v / 8.0) * (h - 30);
-    eCtx.fillStyle = v >= 7.2 ? "#ef4444" : v >= 5.5 ? "#f59e0b" : "#22c55e";
+  const barW = (w - 40) / res.sections.length;
+  res.sections.forEach((sec, idx) => {
+    const bh = (sec.entropy / 8.0) * (h - 30);
+    eCtx.fillStyle = sec.suspicious ? "#ef4444" : sec.magicType !== "UNKNOWN" ? "#06b6d4" : sec.entropy >= 5.5 ? "#f59e0b" : "#22c55e";
     eCtx.fillRect(20 + idx * barW, h - bh - 15, Math.max(4, barW - 4), bh);
   });
 }

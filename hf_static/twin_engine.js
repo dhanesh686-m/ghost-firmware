@@ -113,15 +113,30 @@ export async function scoreCanWindowWithOnnx(frames) {
   return { label, confidence: probs[bestIdx], score: riskScore, engine: "ONNX 1D-CNN" };
 }
 
+export function detectMagicType(slice) {
+  if (!slice || slice.length < 2) return "UNKNOWN";
+  const b0 = slice[0], b1 = slice[1], b2 = slice[2] ?? 0, b3 = slice[3] ?? 0;
+  if (b0 === 0x68 && b1 === 0x73 && b2 === 0x71 && b3 === 0x73) return "SQUASHFS"; // hsqs
+  if (b0 === 0x73 && b1 === 0x71 && b2 === 0x73 && b3 === 0x68) return "SQUASHFS"; // sqsh
+  if (b0 === 0x1f && b1 === 0x8b) return "GZIP";
+  if (slice.length >= 6 && b0 === 0xfd && b1 === 0x37 && b2 === 0x7a && b3 === 0x58 && slice[4] === 0x5a && slice[5] === 0x00) return "XZ";
+  if (b0 === 0x7f && b1 === 0x45 && b2 === 0x4c && b3 === 0x46) return "ELF";
+  if (b0 === 0x27 && b1 === 0x05 && b2 === 0x19 && b3 === 0x56) return "UIMAGE";
+  if (b0 === 0xd0 && b1 === 0x0d && b2 === 0xfe && b3 === 0xed) return "DTB";
+  return "UNKNOWN";
+}
+
 /**
- * Compute Shannon entropy (0..8 bits/byte) across chunks of a firmware buffer.
+ * Compute Shannon entropy (0..8 bits/byte) and magic-byte type per section.
+ * Flags a section as suspicious ONLY if entropy >= 7.2 AND type === "UNKNOWN".
  */
 export function analyzeFirmwareEntropy(bytes, chunks = 32) {
   const len = bytes.length;
-  if (!len) return { avgEntropy: 0, chunkEntropies: [], suspiciousChunks: 0 };
+  if (!len) return { avgEntropy: 0, chunkEntropies: [], sections: [], suspiciousChunks: 0 };
   const effectiveChunks = Math.min(chunks, len);
   const chunkSize = Math.max(1, Math.floor(len / effectiveChunks));
   const chunkEntropies = [];
+  const sections = [];
   let sum = 0;
   let suspiciousChunks = 0;
 
@@ -139,13 +154,17 @@ export function analyzeFirmwareEntropy(bytes, chunks = 32) {
       }
     }
     const rounded = +ent.toFixed(2);
+    const magicType = detectMagicType(slice);
+    const suspicious = rounded >= 7.2 && magicType === "UNKNOWN";
     chunkEntropies.push(rounded);
+    sections.push({ index: c, start, end, entropy: rounded, magicType, suspicious });
     sum += rounded;
-    if (rounded >= 7.2) suspiciousChunks++;
+    if (suspicious) suspiciousChunks++;
   }
   return {
     avgEntropy: +(sum / chunkEntropies.length).toFixed(2),
     chunkEntropies,
+    sections,
     suspiciousChunks,
   };
 }

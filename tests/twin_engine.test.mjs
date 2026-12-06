@@ -61,3 +61,19 @@ test("analyzeFirmwareEntropy handles empty, uniform, high-entropy, and small buf
   assert.equal(highRes.avgEntropy, 8);
   assert.equal(highRes.suspiciousChunks, 8);
 });
+
+test("analyzeFirmwareEntropy does NOT flag high-entropy SquashFS section, but flags high-entropy UNKNOWN", () => {
+  const img = new Uint8Array(2048);
+  // Section 0 (0..1024): SquashFS magic "hsqs" + high-entropy compressed data -> must NOT be flagged
+  for (let i = 0; i < 1024; i++) img[i] = i % 256;
+  img[0] = 0x68; img[1] = 0x73; img[2] = 0x71; img[3] = 0x73; // "hsqs"
+  // Section 1 (1024..2048): Random/unknown high-entropy bytes -> MUST be flagged
+  for (let i = 1024; i < 2048; i++) img[i] = (i * 131 + 17) % 256;
+
+  const res = analyzeFirmwareEntropy(img, 2);
+  assert.equal(res.sections[0].magicType, "SQUASHFS");
+  assert.equal(res.sections[0].suspicious, false);
+  assert.equal(res.sections[1].magicType, "UNKNOWN");
+  assert.equal(res.sections[1].suspicious, true);
+  assert.equal(res.suspiciousChunks, 1);
+});
