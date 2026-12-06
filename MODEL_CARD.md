@@ -18,7 +18,7 @@ Re-run command:
 | Model | Easy Set Accuracy | Hard Set Accuracy |
 | :--- | :--- | :--- |
 | **ONNX 1D-CNN (`can_anomaly.onnx`)** | **100.0%** (`1.0000`) | **93.75%** (`0.9375`) |
-| **Heuristic (`scoreCanWindow`)** | **25.00%** (`0.2500`) | **25.25%** (`0.2525`) |
+| **Heuristic (`scoreCanWindow`)** | **55.25%** (`0.5525`) | **53.75%** (`0.5375`) |
 
 ### ONNX 1D-CNN — Easy Set (`ACC=1.0000`)
 | Class | Precision | Recall | F1 |
@@ -50,9 +50,9 @@ Re-run command:
  [  1,   0,   0,  99]]
 ```
 
-### Heuristic (`scoreCanWindow`) — Easy (`ACC=0.2500`) & Hard (`ACC=0.2525`)
-- **Easy Set:** `NORMAL` (`P=0.2500 R=1.0000 F1=0.4000`), all other classes `0.0000`. CM: `[[100,0,0,0],[100,0,0,0],[100,0,0,0],[100,0,0,0]]`.
-- **Hard Set:** `NORMAL` (`P=0.2506 R=1.0000 F1=0.4008`), `SYSCALL_INJECT` (`P=1.0000 R=0.0100 F1=0.0198`), `CAN_SPOOF`/`BUS_FLOOD` `0.0000`. CM: `[[100,0,0,0],[100,0,0,0],[100,0,0,0],[99,0,0,1]]`.
+### Heuristic (`scoreCanWindow`) — Easy (`ACC=0.5525`) & Hard (`ACC=0.5375`)
+- **Easy Set:** `NORMAL` (`P=0.5000 R=1.0000 F1=0.6667`), `CAN_SPOOF` (`P=1.0000 R=0.2100 F1=0.3471`), `BUS_FLOOD` (`P=0.5587 R=1.0000 F1=0.7168`), `SYSCALL_INJECT` (`0.0000`). CM: `[[100,0,0,0],[0,21,79,0],[0,0,100,0],[100,0,0,0]]`.
+- **Hard Set:** `NORMAL` (`P=0.3843 R=0.9300 F1=0.5439`), `CAN_SPOOF` (`P=0.9583 R=0.2300 F1=0.3710`), `BUS_FLOOD` (`P=0.7368 R=0.9800 F1=0.8412`), `SYSCALL_INJECT` (`P=1.0000 R=0.0100 F1=0.0198`). CM: `[[93,1,6,0],[53,23,24,0],[2,0,98,0],[94,0,5,1]]`.
 
 ## Known Failure Modes
 - **Most confused classes on the hard set (`seed=2026`):**
