@@ -119,14 +119,15 @@ export async function scoreCanWindowWithOnnx(frames) {
 export function analyzeFirmwareEntropy(bytes, chunks = 32) {
   const len = bytes.length;
   if (!len) return { avgEntropy: 0, chunkEntropies: [], suspiciousChunks: 0 };
-  const chunkSize = Math.max(1, Math.floor(len / chunks));
+  const effectiveChunks = Math.min(chunks, len);
+  const chunkSize = Math.max(1, Math.floor(len / effectiveChunks));
   const chunkEntropies = [];
   let sum = 0;
   let suspiciousChunks = 0;
 
-  for (let c = 0; c < chunks; c++) {
+  for (let c = 0; c < effectiveChunks; c++) {
     const start = c * chunkSize;
-    const end = c === chunks - 1 ? len : Math.min(len, start + chunkSize);
+    const end = c === effectiveChunks - 1 ? len : Math.min(len, start + chunkSize);
     const slice = bytes.subarray(start, end);
     const counts = new Uint32Array(256);
     for (let i = 0; i < slice.length; i++) counts[slice[i]]++;

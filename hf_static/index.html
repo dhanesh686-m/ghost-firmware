@@ -18,8 +18,8 @@
       <div class="flex items-center gap-3">
         <span class="w-3 h-3 rounded-full bg-green-500 animate-pulse shadow-[0_0_12px_#22c55e]"></span>
         <div>
-          <div class="mono text-lg font-bold text-white">GHOST-<span class="text-green-400">FIRMWARE</span> LAB <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">N1 • ARM64 &amp; CAN-FD TWIN</span></div>
-          <div class="mono text-[11px] text-gray-400">Virtual RK3568 ARM64 Yocto Twin • CAN-FD Oscilloscope &amp; Anomaly AI • Firmware Shannon Entropy Analyzer</div>
+          <div class="mono text-lg font-bold text-white">GHOST-<span class="text-green-400">FIRMWARE</span> LAB <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">N1 • SIMULATED ARM64 &amp; CAN-FD TWIN</span></div>
+          <div class="mono text-[11px] text-gray-400">Simulated RK3568 Yocto Console • Synthetic CAN-FD Oscilloscope &amp; ONNX Anomaly AI • Client-Side Firmware Entropy Analyzer</div>
         </div>
       </div>
       <div class="flex flex-wrap gap-2 mono text-xs">
@@ -62,7 +62,7 @@
     <!-- TAB 2: ARM64 QEMU CONSOLE -->
     <section id="tab-qemu" class="tab-pane hidden grid lg:grid-cols-12 gap-5">
       <div class="lg:col-span-8 glass rounded-2xl p-4 space-y-3 mono text-xs">
-        <div class="text-green-400 font-bold border-b border-white/10 pb-2">QEMU ARM64 • ROCKCHIP RK3568 YOCTO TWIN</div>
+        <div class="text-green-400 font-bold border-b border-white/10 pb-2">QEMU ARM64 • ROCKCHIP RK3568 YOCTO TWIN <span class="text-[10px] text-amber-300">(SIMULATED SHELL)</span></div>
         <pre id="qemu-out" class="p-3 rounded-xl bg-black/85 border border-green-500/25 text-green-300 h-72 overflow-y-auto whitespace-pre-wrap"></pre>
         <form id="qemu-form" class="flex gap-2">
           <input id="qemu-cmd" type="text" placeholder="Type command: help, uname -a, candump vcan0, ps, dmesg" class="w-full bg-black/80 border border-white/15 rounded-lg px-3 py-2 text-white" />

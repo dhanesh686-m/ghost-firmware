@@ -73,13 +73,22 @@ setInterval(async () => {
   }
   document.getElementById("can-conf").textContent = `Confidence: ${Math.round(diag.confidence * 100)}% | Risk: ${diag.score}/100`;
 
-  document.getElementById("can-frames").innerHTML = canHistory.slice(0, 10).map((item) => {
+  const framesEl = document.getElementById("can-frames");
+  framesEl.innerHTML = "";
+  canHistory.slice(0, 10).forEach((item) => {
+    const row = document.createElement("div");
     const cls = item.suspicious ? "border-red-500/40 text-red-300" : "border-white/10 text-gray-300";
-    return `<div class="flex justify-between px-2.5 py-1.5 rounded bg-black/60 border ${cls}">
-      <span><strong>${item.id}</strong> (${item.name})</span>
-      <span>DLC:${item.dlc} Δ${item.deltaMs}ms | ${item.data}</span>
-    </div>`;
-  }).join("");
+    row.className = `flex justify-between px-2.5 py-1.5 rounded bg-black/60 border ${cls}`;
+    const left = document.createElement("span");
+    const strong = document.createElement("strong");
+    strong.textContent = item.id;
+    left.appendChild(strong);
+    left.append(` (${item.name})`);
+    const right = document.createElement("span");
+    right.textContent = `DLC:${item.dlc} Δ${item.deltaMs}ms | ${item.data}`;
+    row.append(left, right);
+    framesEl.appendChild(row);
+  });
 }, 550);
 
 // --- TAB 2: ARM64 QEMU CONSOLE ---
@@ -156,6 +165,10 @@ document.getElementById("btn-ent-packed").addEventListener("click", () => {
 document.getElementById("fw-file").addEventListener("change", async (e) => {
   const f = e.target.files[0];
   if (!f) return;
+  if (f.size > 25 * 1024 * 1024) {
+    document.getElementById("ent-summary").textContent = "File too large (max 25 MB for in-browser entropy analysis).";
+    return;
+  }
   const arr = new Uint8Array(await f.arrayBuffer());
   renderEntropy(arr, f.name);
 });
