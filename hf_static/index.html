@@ -3,186 +3,613 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GHOST-FIRMWARE LAB | Virtual ARM64 &amp; CAN-FD Security Twin</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>GHOST-FIRMWARE LAB — Virtual ARM64 &amp; CAN-FD Security Twin</title>
+  <meta name="description" content="Interactive browser-based ARM64 Yocto &amp; CAN-FD security twin with ONNX anomaly detection, QEMU-style console, firmware entropy analyzer, and UDS/J1939/bit-timing decoders." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Cpath d='M7 16h4l3-7 4 14 3-7h4' fill='none' stroke='%2338bdf8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.js"></script>
-  <style>
-    body { background: #050505; color: #e5e7eb; font-family: system-ui, -apple-system, sans-serif; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-    .glass { background: rgba(13, 17, 23, 0.86); border: 1px solid rgba(34, 197, 94, 0.22); backdrop-filter: blur(12px); }
-  </style>
 </head>
-<body class="min-h-screen p-4 md:p-6">
-  <div class="max-w-7xl mx-auto space-y-5">
-    <header class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <span class="w-3 h-3 rounded-full bg-green-500 animate-pulse shadow-[0_0_12px_#22c55e]"></span>
-        <div>
-          <div class="mono text-lg font-bold text-white">GHOST-<span class="text-green-400">FIRMWARE</span> LAB <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">N1 • SIMULATED ARM64 &amp; CAN-FD TWIN</span></div>
-          <div class="mono text-[11px] text-gray-400">Simulated RK3568 Yocto Console • Synthetic CAN-FD Oscilloscope &amp; ONNX Anomaly AI • Client-Side Firmware Entropy Analyzer</div>
-        <div class="space-y-2 pt-2 border-t border-white/10">
-          <div class="flex justify-between items-center text-[10px] text-gray-400">
-            <span>DBC SIGNAL DECODER</span>
-            <span id="dbc-status" class="text-cyan-300">0 msgs</span>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="app-shell">
+    <!-- HEADER + SINGLE SHARED DBC DRAWER + TABLIST -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <span class="status-pulse" aria-hidden="true"></span>
+          <div>
+            <h1 class="brand-title">
+              GHOST-<span class="brand-accent">FIRMWARE</span> LAB
+              <span class="brand-badge">RK3568 ARM64 &bull; CAN-FD TWIN</span>
+            </h1>
+            <p class="brand-subtitle">
+              Synthetic CAN-FD Oscilloscope &amp; ONNX Anomaly Detector &bull; Simulated Yocto Console &bull; Firmware Entropy &amp; Protocol Decoders
+            </p>
           </div>
-          <div id="dbc-drop" class="p-2 rounded-lg border border-dashed border-cyan-500/40 bg-black/50 text-center text-[11px] text-gray-300 cursor-pointer hover:border-cyan-400">
-            Drop .dbc file here or click Load Sample
-            <input id="dbc-file" type="file" accept=".dbc" class="hidden" />
-          </div>
-          <button id="btn-load-dbc" class="w-full py-1.5 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold">Load Sample medical_canfd.dbc</button>
+        </div>
+
+        <div class="header-actions">
+          <button
+            id="btn-toggle-dbc"
+            type="button"
+            class="btn"
+            aria-expanded="false"
+            aria-controls="dbc-drawer"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="8" y1="13" x2="16" y2="13" />
+              <line x1="8" y1="17" x2="16" y2="17" />
+            </svg>
+            <span>DBC Decoder</span>
+            <span id="dbc-badge" class="brand-badge">0 msgs</span>
+          </button>
         </div>
       </div>
-      <div class="flex flex-wrap gap-2 mono text-xs">
-        <button class="tab-btn px-3 py-2 rounded-lg bg-green-500 text-black font-bold" data-tab="canfd">1. CAN-FD OSCILLOSCOPE</button>
-        <button class="tab-btn px-3 py-2 rounded-lg bg-white/5 text-gray-300 hover:text-white" data-tab="qemu">2. ARM64 QEMU CONSOLE</button>
-        <button class="tab-btn px-3 py-2 rounded-lg bg-white/5 text-gray-300 hover:text-white" data-tab="entropy">3. FIRMWARE ENTROPY</button>
-        <button class="tab-btn px-3 py-2 rounded-lg bg-white/5 text-gray-300 hover:text-white" data-tab="protocols">4. UDS / J1939 &amp; TIMING</button>
-      </div>
+
+      <!-- Single Shared DBC Signal Decoder Drawer -->
+      <section id="dbc-drawer" class="dbc-drawer" aria-label="DBC Signal Decoder" hidden>
+        <div class="flex-wrap-gap" style="justify-content: space-between;">
+          <div>
+            <strong>DBC Signal Decoder</strong>
+            <span id="dbc-status" class="field-hint" style="margin-left: 8px;">No DBC loaded (showing raw hex frames)</span>
+          </div>
+          <div class="dbc-actions">
+            <button id="btn-load-dbc" type="button" class="btn btn-primary btn-sm">Load Sample medical_canfd.dbc</button>
+            <button id="btn-clear-dbc" type="button" class="btn btn-sm" hidden>Clear DBC</button>
+          </div>
+        </div>
+        <div
+          id="dbc-drop"
+          class="dropzone"
+          role="button"
+          tabindex="0"
+          data-state="idle"
+          aria-label="Drop a .dbc file here or press Enter to browse"
+        >
+          <span id="dbc-drop-text">Drop a <code>.dbc</code> file here or click to browse</span>
+          <input id="dbc-file" type="file" accept=".dbc" class="sr-only" />
+        </div>
+      </section>
+
+      <!-- Accessible Tablist -->
+      <nav class="tablist-wrap" aria-label="Workspace sections">
+        <div class="tablist" role="tablist" aria-label="GHOST-FIRMWARE LAB tools">
+          <button
+            id="tab-btn-oscilloscope"
+            class="tab-btn"
+            role="tab"
+            type="button"
+            data-tab="oscilloscope"
+            aria-controls="tab-oscilloscope"
+            aria-selected="true"
+            tabindex="0"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M2 12h3l3-7 4 14 3-7h7" />
+            </svg>
+            <span>Oscilloscope</span>
+          </button>
+
+          <button
+            id="tab-btn-console"
+            class="tab-btn"
+            role="tab"
+            type="button"
+            data-tab="console"
+            aria-controls="tab-console"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="4 17 10 11 4 5" />
+              <line x1="12" y1="19" x2="20" y2="19" />
+            </svg>
+            <span>Console</span>
+          </button>
+
+          <button
+            id="tab-btn-entropy"
+            class="tab-btn"
+            role="tab"
+            type="button"
+            data-tab="entropy"
+            aria-controls="tab-entropy"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="12" width="4" height="8" />
+              <rect x="10" y="6" width="4" height="14" />
+              <rect x="17" y="3" width="4" height="17" />
+            </svg>
+            <span>Entropy</span>
+          </button>
+
+          <button
+            id="tab-btn-decoders"
+            class="tab-btn"
+            role="tab"
+            type="button"
+            data-tab="decoders"
+            aria-controls="tab-decoders"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z" />
+            </svg>
+            <span>Decoders</span>
+          </button>
+        </div>
+      </nav>
     </header>
 
-    <!-- TAB 1: CAN-FD OSCILLOSCOPE -->
-    <section id="tab-canfd" class="tab-pane grid lg:grid-cols-12 gap-5">
-      <div class="lg:col-span-4 glass rounded-2xl p-4 space-y-4 mono text-xs">
-        <div class="text-green-400 font-bold border-b border-white/10 pb-2">VIRTUAL vcan0 • ANOMALY DETECTOR</div>
-        <div class="p-3 rounded-xl bg-black/60 border border-white/10 text-center space-y-1">
-          <div class="text-gray-400 text-[10px]">AI BUS STATE • <span id="can-engine" class="text-amber-300">LOADING ONNX...</span></div>
-          <div id="can-state" class="text-xl font-bold text-green-400">NORMAL</div>
-          <div id="can-conf" class="text-[11px] text-cyan-300">Confidence: 97% | Risk: 8/100</div>
-        </div>
-        <div class="p-2.5 rounded-lg bg-black/50 border border-white/10 text-[10px] text-gray-300 space-y-0.5">
-          <div class="text-green-400 font-bold">MODEL CARD (can_anomaly.onnx)</div>
-          <div>Data: Synthetic (2,000 train / 400 eval)</div>
-          <div>Eval Acc: 100.0% easy / 93.75% hard (seed 2026) &bull; 8.55 KB ONNX</div>
-          <div class="text-gray-400">Synthetic data only; see MODEL_CARD.md</div>
-        </div>
-        <div class="space-y-2">
-          <div class="text-gray-400 text-[10px]">INJECT TELEMETRY / FAULT</div>
-          <button class="can-mode w-full py-2 rounded bg-green-500/20 border border-green-500/40 text-green-300 font-bold" data-mode="NORMAL">Normal Medical CAN-FD Stream</button>
-          <button class="can-mode w-full py-2 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300" data-mode="CAN_SPOOF">Inject Unauthorized UDS Spoof (0x7FF)</button>
-          <button class="can-mode w-full py-2 rounded bg-red-500/20 border border-red-500/40 text-red-300" data-mode="BUS_FLOOD">Inject Arbitration Bus-Off Flood (0x000)</button>
-          <button class="can-mode w-full py-2 rounded bg-purple-500/20 border border-purple-500/40 text-purple-300" data-mode="SYSCALL_INJECT">Inject Syscall / ptrace Anomaly</button>
-        <div class="space-y-2 pt-2 border-t border-white/10">
-          <div class="flex justify-between items-center text-[10px] text-gray-400">
-            <span>DBC SIGNAL DECODER</span>
-            <span id="dbc-status" class="text-cyan-300">0 msgs</span>
-          </div>
-          <div id="dbc-drop" class="p-2 rounded-lg border border-dashed border-cyan-500/40 bg-black/50 text-center text-[11px] text-gray-300 cursor-pointer hover:border-cyan-400">
-            Drop .dbc file here or click Load Sample
-            <input id="dbc-file" type="file" accept=".dbc" class="hidden" />
-          </div>
-          <button id="btn-load-dbc" class="w-full py-1.5 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold">Load Sample medical_canfd.dbc</button>
-        </div>
-      </div>
+    <main id="main-content">
+      <!-- TAB 1: OSCILLOSCOPE & ANOMALY DETECTOR -->
+      <section
+        id="tab-oscilloscope"
+        class="tab-panel grid-two-col"
+        role="tabpanel"
+        aria-labelledby="tab-btn-oscilloscope"
+      >
+        <!-- Left Column: Anomaly Detector + Fault Injection -->
+        <div class="stack-md">
+          <div class="card stack-md">
+            <div class="card-header">
+              <h2 class="card-title">Virtual vcan0 &bull; Anomaly Detector</h2>
+            </div>
 
-      <div class="lg:col-span-8 glass rounded-2xl p-4 space-y-4 mono text-xs">
-        <div>
-          <div class="text-green-400 mb-1.5">CAN-FD DIFFERENTIAL BUS OSCILLOSCOPE (CAN-H / CAN-L)</div>
-          <canvas id="scope-canvas" width="760" height="150" class="w-full rounded-lg bg-black border border-white/10"></canvas>
-        </div>
-        <div>
-          <div class="text-cyan-400 mb-1.5">LIVE VIRTUAL SOCKETCAN (vcan0) FRAMES</div>
-          <div id="can-frames" class="space-y-1 max-h-[210px] overflow-y-auto text-[11px]"></div>
-        <div class="space-y-2 pt-2 border-t border-white/10">
-          <div class="flex justify-between items-center text-[10px] text-gray-400">
-            <span>DBC SIGNAL DECODER</span>
-            <span id="dbc-status" class="text-cyan-300">0 msgs</span>
-          </div>
-          <div id="dbc-drop" class="p-2 rounded-lg border border-dashed border-cyan-500/40 bg-black/50 text-center text-[11px] text-gray-300 cursor-pointer hover:border-cyan-400">
-            Drop .dbc file here or click Load Sample
-            <input id="dbc-file" type="file" accept=".dbc" class="hidden" />
-          </div>
-          <button id="btn-load-dbc" class="w-full py-1.5 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold">Load Sample medical_canfd.dbc</button>
-        </div>
-      </div>
-    </section>
+            <!-- ONNX Engine Status (Loading skeleton / Ready / Error + Retry) -->
+            <div id="onnx-status-box" class="engine-status" aria-live="polite" aria-busy="true">
+              <div class="engine-status-row">
+                <div class="flex-wrap-gap">
+                  <span id="onnx-spinner" class="spinner" aria-hidden="true"></span>
+                  <span id="can-engine">Loading ONNX model&hellip;</span>
+                </div>
+                <button id="btn-onnx-retry" type="button" class="btn btn-sm" hidden>Retry</button>
+              </div>
+              <div id="onnx-skeleton" class="skeleton-bar" aria-hidden="true"></div>
+              <div id="onnx-error-msg" class="field-error" hidden></div>
+            </div>
 
-    <!-- TAB 2: ARM64 QEMU CONSOLE -->
-    <section id="tab-qemu" class="tab-pane hidden grid lg:grid-cols-12 gap-5">
-      <div class="lg:col-span-8 glass rounded-2xl p-4 space-y-3 mono text-xs">
-        <div class="text-green-400 font-bold border-b border-white/10 pb-2">QEMU ARM64 • ROCKCHIP RK3568 YOCTO TWIN <span class="text-[10px] text-amber-300">(SIMULATED SHELL)</span></div>
-        <pre id="qemu-out" class="p-3 rounded-xl bg-black/85 border border-green-500/25 text-green-300 h-72 overflow-y-auto whitespace-pre-wrap"></pre>
-        <form id="qemu-form" class="flex gap-2">
-          <input id="qemu-cmd" type="text" placeholder="Type command: help, uname -a, candump vcan0, ps, dmesg" class="w-full bg-black/80 border border-white/15 rounded-lg px-3 py-2 text-white" />
-          <button type="submit" class="px-4 py-2 rounded-lg bg-green-500 text-black font-bold">RUN</button>
-        </form>
-      </div>
-      <div class="lg:col-span-4 glass rounded-2xl p-4 space-y-2 mono text-xs">
-        <div class="text-cyan-400 font-bold border-b border-white/10 pb-2">QUICK COMMANDS</div>
-        <button class="q-btn w-full text-left py-2 px-3 rounded bg-white/5 hover:bg-green-500/20 border border-white/10" data-cmd="uname -a">uname -a (Kernel &amp; Arch)</button>
-        <button class="q-btn w-full text-left py-2 px-3 rounded bg-white/5 hover:bg-green-500/20 border border-white/10" data-cmd="candump vcan0">candump vcan0 (CAN-FD)</button>
-        <button class="q-btn w-full text-left py-2 px-3 rounded bg-white/5 hover:bg-green-500/20 border border-white/10" data-cmd="ps">ps (Yocto Medical Daemons)</button>
-        <button class="q-btn w-full text-left py-2 px-3 rounded bg-white/5 hover:bg-green-500/20 border border-white/10" data-cmd="dmesg">dmesg (evdev &amp; CAN-FD)</button>
-      </div>
-    </section>
+            <!-- Focal Point: Status Badge + Risk Meter -->
+            <div id="can-status-card" class="status-card" data-severity="normal" aria-live="polite">
+              <div class="status-badge-row">
+                <div id="can-state-badge" class="status-badge status-badge--normal">
+                  <span id="can-state-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                      <polyline points="22 4 12 14.01 9 11.01" />
+                    </svg>
+                  </span>
+                  <span id="can-state">NORMAL</span>
+                </div>
+                <span id="can-conf-text" class="mono" style="font-size: var(--text-sm); font-weight: 700;">Confidence: 97%</span>
+              </div>
 
-    <!-- TAB 3: FIRMWARE ENTROPY -->
-    <section id="tab-entropy" class="tab-pane hidden glass rounded-2xl p-4 space-y-4 mono text-xs">
-      <div class="flex flex-wrap justify-between items-center gap-3 border-b border-white/10 pb-3">
-        <div>
-          <div class="text-green-400 font-bold">FIRMWARE SHANNON ENTROPY ANALYZER</div>
-          <div class="text-gray-400 text-[11px]">Flags high-entropy unknown sections (&ge; 7.2 bits/byte) in firmware images</div>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button id="btn-ent-clean" class="px-3 py-1.5 rounded bg-green-500/20 border border-green-500/40 text-green-300">Sample Clean RootFS</button>
-          <button id="btn-ent-packed" class="px-3 py-1.5 rounded bg-red-500/20 border border-red-500/40 text-red-300">Sample Packed Backdoor</button>
-          <label class="px-3 py-1.5 rounded bg-cyan-500 text-black font-bold cursor-pointer">
-            Upload .bin / .img
-            <input id="fw-file" type="file" class="hidden" />
-          </label>
-        <div class="space-y-2 pt-2 border-t border-white/10">
-          <div class="flex justify-between items-center text-[10px] text-gray-400">
-            <span>DBC SIGNAL DECODER</span>
-            <span id="dbc-status" class="text-cyan-300">0 msgs</span>
-          </div>
-          <div id="dbc-drop" class="p-2 rounded-lg border border-dashed border-cyan-500/40 bg-black/50 text-center text-[11px] text-gray-300 cursor-pointer hover:border-cyan-400">
-            Drop .dbc file here or click Load Sample
-            <input id="dbc-file" type="file" accept=".dbc" class="hidden" />
-          </div>
-          <button id="btn-load-dbc" class="w-full py-1.5 rounded bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold">Load Sample medical_canfd.dbc</button>
-        </div>
-      </div>
-      <div id="ent-summary" class="text-cyan-300"></div>
-      <canvas id="ent-canvas" width="900" height="220" class="w-full rounded-xl bg-black border border-white/10"></canvas>
-    </section>
+              <div class="stack-sm">
+                <div class="metrics-row">
+                  <span>Bus Risk Score</span>
+                  <strong id="can-risk-text" class="mono">8 / 100</strong>
+                </div>
+                <div
+                  id="can-risk-bar"
+                  class="risk-meter"
+                  role="progressbar"
+                  aria-label="Bus anomaly risk score"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  aria-valuenow="8"
+                >
+                  <div id="can-risk-fill" class="risk-meter-fill" data-severity="normal" style="width: 8%;"></div>
+                </div>
+              </div>
+            </div>
 
-    <!-- TAB 4: UDS / J1939 & CAN-FD BIT TIMING -->
-    <section id="tab-protocols" class="tab-pane hidden grid lg:grid-cols-12 gap-5 mono text-xs">
-      <div class="lg:col-span-6 glass rounded-2xl p-4 space-y-3">
-        <div class="text-green-400 font-bold border-b border-white/10 pb-2">UDS (ISO 14229) &amp; J1939 DECODER</div>
-        <div class="space-y-2">
-          <div class="text-gray-400 text-[10px]">UDS PAYLOAD (HEX)</div>
-          <div class="flex gap-2">
-            <input id="uds-input" type="text" value="7F 27 33" class="w-full bg-black/80 border border-white/15 rounded px-3 py-2 text-white" />
-            <button id="btn-uds" class="px-3 py-2 rounded bg-green-500 text-black font-bold">DECODE</button>
+            <!-- Collapsed Model Info Disclosure -->
+            <details class="disclosure">
+              <summary>
+                <span>Model info (can_anomaly.onnx)</span>
+                <span class="field-hint">8.55 KB ONNX 1D-CNN</span>
+              </summary>
+              <div class="disclosure-body">
+                <p><strong>Training Data:</strong> Synthetic CAN-FD telemetry (2,000 train / 400 eval windows)</p>
+                <p><strong>Eval Accuracy:</strong> 100.0% easy / 93.75% hard (seed 2026)</p>
+                <p><strong>Scope:</strong> Synthetic data only; see <code>MODEL_CARD.md</code> for limitations.</p>
+              </div>
+            </details>
           </div>
-          <div id="uds-out" class="p-2.5 rounded bg-black/60 border border-white/10 text-cyan-300"></div>
-        </div>
-        <div class="space-y-2 pt-2 border-t border-white/10">
-          <div class="text-gray-400 text-[10px]">J1939 29-BIT CAN ID (HEX)</div>
-          <div class="flex gap-2">
-            <input id="j1939-input" type="text" value="0x0CF00400" class="w-full bg-black/80 border border-white/15 rounded px-3 py-2 text-white" />
-            <button id="btn-j1939" class="px-3 py-2 rounded bg-cyan-500 text-black font-bold">EXTRACT</button>
-          </div>
-          <div id="j1939-out" class="p-2.5 rounded bg-black/60 border border-white/10 text-green-300"></div>
-        </div>
-      </div>
 
-      <div class="lg:col-span-6 glass rounded-2xl p-4 space-y-3">
-        <div class="text-cyan-400 font-bold border-b border-white/10 pb-2">CAN-FD BIT-TIMING EXPLAINER (BRS)</div>
-        <div class="grid grid-cols-3 gap-2 text-[11px]">
-          <label>Clock (MHz)<input id="bt-clk" type="number" value="80" class="w-full mt-1 bg-black/80 border border-white/15 rounded px-2 py-1 text-white"></label>
-          <label>Nom Presc<input id="bt-np" type="number" value="2" class="w-full mt-1 bg-black/80 border border-white/15 rounded px-2 py-1 text-white"></label>
-          <label>Data Presc<input id="bt-dp" type="number" value="1" class="w-full mt-1 bg-black/80 border border-white/15 rounded px-2 py-1 text-white"></label>
-          <label>Nom TSEG1<input id="bt-nt1" type="number" value="63" class="w-full mt-1 bg-black/80 border border-white/15 rounded px-2 py-1 text-white"></label>
-          <label>Nom TSEG2<input id="bt-nt2" type="number" value="16" class="w-full mt-1 bg-black/80 border border-white/15 rounded px-2 py-1 text-white"></label>
-          <label>Data TSEG1/2<div class="flex gap-1 mt-1"><input id="bt-dt1" type="number" value="15" class="w-1/2 bg-black/80 border border-white/15 rounded px-1 py-1 text-white"><input id="bt-dt2" type="number" value="4" class="w-1/2 bg-black/80 border border-white/15 rounded px-1 py-1 text-white"></div></label>
+          <!-- Fault Injection Radio-Style Card List -->
+          <div class="card stack-md">
+            <div class="card-header">
+              <h2 class="card-title">Fault Injection</h2>
+              <button id="btn-stop-injection" type="button" class="btn btn-danger btn-sm" disabled>
+                Stop injection
+              </button>
+            </div>
+
+            <div id="fault-radiogroup" class="radio-card-list" role="radiogroup" aria-label="Fault injection scenario">
+              <button type="button" class="radio-card" role="radio" aria-checked="true" data-mode="NORMAL">
+                <span class="radio-dot" aria-hidden="true"></span>
+                <span>
+                  <span class="radio-card-title">Normal Stream</span>
+                  <span class="radio-card-desc">Healthy medical CAN-FD telemetry</span>
+                </span>
+              </button>
+
+              <button type="button" class="radio-card" role="radio" aria-checked="false" data-mode="CAN_SPOOF">
+                <span class="radio-dot" aria-hidden="true"></span>
+                <span>
+                  <span class="radio-card-title">UDS Spoof &mdash; ID 0x7FF</span>
+                  <span class="radio-card-desc">Unauthorized diagnostic frame injection</span>
+                </span>
+              </button>
+
+              <button type="button" class="radio-card" role="radio" aria-checked="false" data-mode="BUS_FLOOD">
+                <span class="radio-dot" aria-hidden="true"></span>
+                <span>
+                  <span class="radio-card-title">Bus-Off Flood &mdash; ID 0x000</span>
+                  <span class="radio-card-desc">High-priority 64-byte arbitration flood</span>
+                </span>
+              </button>
+
+              <button type="button" class="radio-card" role="radio" aria-checked="false" data-mode="SYSCALL_INJECT">
+                <span class="radio-dot" aria-hidden="true"></span>
+                <span>
+                  <span class="radio-card-title">Syscall / ptrace Anomaly</span>
+                  <span class="radio-card-desc">Elevated kernel syscall risk on HMI node</span>
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
-        <button id="btn-bt-calc" class="w-full py-2 rounded bg-green-500 text-black font-bold">COMPUTE NOMINAL &amp; BRS DATA PHASE</button>
-        <div id="bt-out" class="p-3 rounded bg-black/60 border border-white/10 text-gray-200 space-y-1"></div>
-      </div>
-    </section>
+
+        <!-- Right Column: Oscilloscope + Frame Table -->
+        <div class="stack-md">
+          <div class="card stack-sm">
+            <div class="card-header">
+              <h2 class="card-title">CAN-FD Differential Bus Oscilloscope</h2>
+              <button id="btn-scope-toggle" type="button" class="btn btn-sm" aria-pressed="false">
+                Pause
+              </button>
+            </div>
+
+            <div class="scope-toolbar">
+              <div class="legend" aria-label="Oscilloscope trace legend">
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: var(--canvas-can-h);" aria-hidden="true"></span>
+                  <span>CAN-H (3.5V / 2.5V)</span>
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: var(--canvas-can-l);" aria-hidden="true"></span>
+                  <span>CAN-L (1.5V / 2.5V)</span>
+                </span>
+              </div>
+              <span id="scope-status-hint" class="field-hint">Live (550 ms/frame)</span>
+            </div>
+
+            <div class="canvas-frame">
+              <canvas
+                id="scope-canvas"
+                width="760"
+                height="190"
+                role="img"
+                aria-label="CAN-FD differential bus oscilloscope showing CAN-H and CAN-L voltage levels in volts over time in milliseconds"
+              ></canvas>
+            </div>
+          </div>
+
+          <div class="card stack-sm">
+            <div class="card-header">
+              <h2 class="card-title">Live Virtual SocketCAN (vcan0) Frames</h2>
+              <span id="frame-count-hint" class="field-hint mono">0 / 32 rows</span>
+            </div>
+
+            <div class="table-scroll" tabindex="0" aria-label="Virtual SocketCAN frame log">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Message</th>
+                    <th scope="col">DLC / &Delta;t</th>
+                    <th scope="col">Payload / Decoded Signals</th>
+                  </tr>
+                </thead>
+                <tbody id="can-frames-body">
+                  <tr>
+                    <td colspan="4" class="table-empty">Waiting for frames...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ARM64 QEMU CONSOLE -->
+      <section
+        id="tab-console"
+        class="tab-panel grid-two-col grid-two-col--console"
+        role="tabpanel"
+        aria-labelledby="tab-btn-console"
+        hidden
+      >
+        <div class="card stack-sm">
+          <div class="card-header">
+            <h2 class="card-title">QEMU ARM64 &bull; Rockchip RK3568 Yocto Twin</h2>
+            <button id="btn-qemu-clear" type="button" class="btn btn-sm">Clear</button>
+          </div>
+
+          <pre
+            id="qemu-out"
+            class="console-output"
+            role="log"
+            aria-live="polite"
+            aria-label="ARM64 QEMU console output"
+          ></pre>
+
+          <form id="qemu-form" class="console-form">
+            <div class="console-prompt-wrap">
+              <span class="console-prompt-label" aria-hidden="true">root@rk3568-yocto:~#</span>
+              <label for="qemu-cmd" class="sr-only">Enter simulated shell command</label>
+              <input
+                id="qemu-cmd"
+                class="console-input"
+                type="text"
+                autocomplete="off"
+                placeholder="Type command (help, uname -a, candump vcan0, ps, dmesg)..."
+              />
+            </div>
+            <button type="submit" class="btn btn-primary">Run</button>
+          </form>
+        </div>
+
+        <div class="card stack-sm">
+          <div class="card-header">
+            <h2 class="card-title">Quick Commands</h2>
+          </div>
+          <p class="field-hint" style="margin: 0;">Click a command to insert and run it, or use Up/Down arrows in the prompt for history.</p>
+          <div class="chip-list">
+            <button type="button" class="chip-btn" data-cmd="uname -a">
+              <strong class="mono">uname -a</strong>
+              <span class="field-hint">Kernel &amp; ARM64 architecture</span>
+            </button>
+            <button type="button" class="chip-btn" data-cmd="candump vcan0">
+              <strong class="mono">candump vcan0</strong>
+              <span class="field-hint">Capture live CAN-FD frames</span>
+            </button>
+            <button type="button" class="chip-btn" data-cmd="ps">
+              <strong class="mono">ps</strong>
+              <span class="field-hint">Yocto medical HMI daemons</span>
+            </button>
+            <button type="button" class="chip-btn" data-cmd="dmesg">
+              <strong class="mono">dmesg</strong>
+              <span class="field-hint">Rotary evdev &amp; CAN-FD kernel log</span>
+            </button>
+            <button type="button" class="chip-btn" data-cmd="help">
+              <strong class="mono">help</strong>
+              <span class="field-hint">List available simulated commands</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: FIRMWARE ENTROPY ANALYZER -->
+      <section
+        id="tab-entropy"
+        class="tab-panel card stack-md"
+        role="tabpanel"
+        aria-labelledby="tab-btn-entropy"
+        hidden
+      >
+        <div class="card-header" style="flex-wrap: wrap;">
+          <div>
+            <h2 class="card-title">Firmware Shannon Entropy Analyzer</h2>
+            <p class="field-hint" style="margin: 4px 0 0;">
+              Flags unknown sections with entropy &ge; 7.2 bits/byte (packed/encrypted payloads). Known formats (SquashFS, GZIP, ELF) are not flagged.
+            </p>
+          </div>
+          <div class="flex-wrap-gap">
+            <button id="btn-ent-clean" type="button" class="btn btn-sm">Sample Clean RootFS</button>
+            <button id="btn-ent-packed" type="button" class="btn btn-danger btn-sm">Sample Packed Backdoor</button>
+          </div>
+        </div>
+
+        <!-- Drag-and-drop zone with explicit states -->
+        <div
+          id="ent-drop"
+          class="dropzone"
+          role="button"
+          tabindex="0"
+          data-state="idle"
+          aria-label="Drop a firmware .bin or .img file here or press Enter to upload (max 25 MB)"
+        >
+          <strong id="ent-drop-title">Drop firmware image (.bin / .img) here or click to browse</strong>
+          <span id="ent-drop-subtitle" class="field-hint">Client-side analysis only (max 25 MB)</span>
+          <input id="fw-file" type="file" class="sr-only" />
+        </div>
+
+        <div id="ent-progress-wrap" class="progress-wrap" hidden>
+          <div class="metrics-row">
+            <span id="ent-progress-label">Analyzing firmware sections&hellip;</span>
+            <span id="ent-progress-pct" class="mono">0%</span>
+          </div>
+          <progress id="ent-progress" class="styled-progress" max="100" value="0"></progress>
+        </div>
+
+        <div id="ent-summary" class="result-card mono" aria-live="polite"></div>
+
+        <div class="canvas-frame">
+          <canvas
+            id="ent-canvas"
+            width="900"
+            height="250"
+            role="img"
+            aria-label="Bar chart of Shannon entropy in bits per byte across 32 firmware sections with a 7.2 bits per byte threshold line"
+          ></canvas>
+        </div>
+
+        <div class="stack-sm">
+          <h3 style="margin: 0; font-size: var(--text-sm);">Flagged High-Entropy Unknown Sections (&ge; 7.2 bits/byte)</h3>
+          <div class="table-scroll" tabindex="0">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Section</th>
+                  <th scope="col">Byte Offset Range</th>
+                  <th scope="col">Entropy (bits/byte)</th>
+                  <th scope="col">Detected Magic</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody id="ent-flagged-body">
+                <tr>
+                  <td colspan="5" class="table-empty">No suspicious high-entropy unknown sections detected.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: UDS / J1939 & CAN-FD BIT TIMING -->
+      <section
+        id="tab-decoders"
+        class="tab-panel grid-two-col grid-two-col--equal"
+        role="tabpanel"
+        aria-labelledby="tab-btn-decoders"
+        hidden
+      >
+        <!-- Left Card: UDS & J1939 Decoders -->
+        <div class="card stack-md">
+          <div class="card-header">
+            <h2 class="card-title">UDS (ISO 14229) &amp; J1939 Decoders</h2>
+          </div>
+
+          <form id="uds-form" class="form-stack" novalidate>
+            <div class="field-group">
+              <label for="uds-input" class="field-label">
+                <span>UDS Payload (Hex bytes)</span>
+              </label>
+              <div class="input-row">
+                <input id="uds-input" class="field-input" type="text" value="7F 27 33" aria-describedby="uds-err" />
+                <button type="submit" class="btn btn-primary">Decode</button>
+              </div>
+              <div id="uds-err" class="field-error" aria-live="polite"></div>
+            </div>
+            <div id="uds-out" class="result-card" aria-live="polite"></div>
+          </form>
+
+          <hr style="border: 0; border-top: 1px solid var(--border-subtle); width: 100%; margin: 0;" />
+
+          <form id="j1939-form" class="form-stack" novalidate>
+            <div class="field-group">
+              <label for="j1939-input" class="field-label">
+                <span>J1939 29-bit CAN ID (Hex)</span>
+              </label>
+              <div class="input-row">
+                <input id="j1939-input" class="field-input" type="text" value="0x0CF00400" aria-describedby="j1939-err" />
+                <button type="submit" class="btn btn-primary">Extract</button>
+              </div>
+              <div id="j1939-err" class="field-error" aria-live="polite"></div>
+            </div>
+            <div id="j1939-out" class="result-card" aria-live="polite"></div>
+          </form>
+        </div>
+
+        <!-- Right Card: CAN-FD Bit-Timing Calculator -->
+        <div class="card stack-md">
+          <div class="card-header">
+            <h2 class="card-title">
+              <span>CAN-FD Bit-Timing Calculator</span>
+              <button type="button" class="tooltip-trigger" aria-label="About Bit Rate Switching (BRS)">
+                ?
+                <span class="tooltip-bubble" role="tooltip">
+                  <strong>BRS (Bit Rate Switching):</strong> CAN-FD uses a slower Nominal phase for arbitration and switches to a faster Data phase for payload bits.
+                </span>
+              </button>
+            </h2>
+            <button id="btn-bt-reset" type="button" class="btn btn-sm">Reset to example</button>
+          </div>
+
+          <form id="bt-form" class="form-stack" novalidate>
+            <div class="field-grid">
+              <div class="field-group">
+                <label for="bt-clk" class="field-label">Clock Frequency (MHz)</label>
+                <input id="bt-clk" class="field-input" type="number" min="1" step="any" value="80" required />
+              </div>
+
+              <div class="field-group">
+                <label for="bt-np" class="field-label">
+                  <span>Nominal Prescaler</span>
+                  <button type="button" class="tooltip-trigger" aria-label="About Prescaler">
+                    ?
+                    <span class="tooltip-bubble" role="tooltip">
+                      <strong>Presc (Prescaler):</strong> Divides the CAN controller clock to set the duration of one Time Quantum (TQ).
+                    </span>
+                  </button>
+                </label>
+                <input id="bt-np" class="field-input" type="number" min="1" step="1" value="2" required />
+              </div>
+
+              <div class="field-group">
+                <label for="bt-dp" class="field-label">
+                  <span>Data Prescaler (BRS)</span>
+                  <button type="button" class="tooltip-trigger" aria-label="About Data Prescaler">
+                    ?
+                    <span class="tooltip-bubble" role="tooltip">
+                      <strong>Data Presc (BRS):</strong> Clock divider used during the high-speed CAN-FD Data phase when BRS is enabled.
+                    </span>
+                  </button>
+                </label>
+                <input id="bt-dp" class="field-input" type="number" min="1" step="1" value="1" required />
+              </div>
+
+              <div class="field-group">
+                <label for="bt-nt1" class="field-label">
+                  <span>Nominal TSEG1 (TQ)</span>
+                  <button type="button" class="tooltip-trigger" aria-label="About TSEG1">
+                    ?
+                    <span class="tooltip-bubble" role="tooltip">
+                      <strong>TSEG1 (Time Segment 1):</strong> Sum of Propagation + Phase Segment 1 before the sample point, in Time Quanta (TQ).
+                    </span>
+                  </button>
+                </label>
+                <input id="bt-nt1" class="field-input" type="number" min="1" step="1" value="63" required />
+              </div>
+
+              <div class="field-group">
+                <label for="bt-nt2" class="field-label">Nominal TSEG2 (TQ)</label>
+                <input id="bt-nt2" class="field-input" type="number" min="1" step="1" value="16" required />
+              </div>
+
+              <div class="field-group">
+                <label for="bt-dt1" class="field-label">Data TSEG1 (TQ)</label>
+                <input id="bt-dt1" class="field-input" type="number" min="1" step="1" value="15" required />
+              </div>
+
+              <div class="field-group">
+                <label for="bt-dt2" class="field-label">Data TSEG2 (TQ)</label>
+                <input id="bt-dt2" class="field-input" type="number" min="1" step="1" value="4" required />
+              </div>
+            </div>
+
+            <div id="bt-err" class="field-error" aria-live="polite"></div>
+
+            <button type="submit" class="btn btn-primary">Compute Nominal &amp; BRS Data Phase</button>
+          </form>
+
+          <div id="bt-out" class="result-grid" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>

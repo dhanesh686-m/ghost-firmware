@@ -72,16 +72,27 @@ export function scoreCanWindow(frames) {
 
 let canOnnxSession = null;
 
-export async function tryAutoLoadCanOnnx() {
-  if (!window.ort) return false;
+export async function loadCanOnnxDetailed() {
+  if (!window.ort) {
+    return { ok: false, error: "ONNX Runtime Web (ort) failed to load from CDN." };
+  }
   try {
     const res = await fetch("./can_anomaly.onnx", { method: "HEAD" });
-    if (!res.ok) return false;
-    canOnnxSession = await window.ort.InferenceSession.create("./can_anomaly.onnx", { executionProviders: ["wasm"] });
-    return true;
-  } catch {
-    return false;
+    if (!res.ok) {
+      return { ok: false, error: `Model file not found (HTTP ${res.status}).` };
+    }
+    canOnnxSession = await window.ort.InferenceSession.create("./can_anomaly.onnx", {
+      executionProviders: ["wasm"],
+    });
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err?.message || "Failed to initialize ONNX inference session." };
   }
+}
+
+export async function tryAutoLoadCanOnnx() {
+  const res = await loadCanOnnxDetailed();
+  return res.ok;
 }
 
 export async function scoreCanWindowWithOnnx(frames) {
