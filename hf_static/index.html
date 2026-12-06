@@ -45,9 +45,14 @@
       <div class="lg:col-span-4 glass rounded-2xl p-4 space-y-4 mono text-xs">
         <div class="text-green-400 font-bold border-b border-white/10 pb-2">VIRTUAL vcan0 • ANOMALY DETECTOR</div>
         <div class="p-3 rounded-xl bg-black/60 border border-white/10 text-center space-y-1">
-          <div class="text-gray-400 text-[10px]">AI BUS STATE • <span id="can-engine" class="text-amber-300">HEURISTIC</span></div>
+          <div class="text-gray-400 text-[10px]">AI BUS STATE • <span id="can-engine" class="text-amber-300">LOADING ONNX...</span></div>
           <div id="can-state" class="text-xl font-bold text-green-400">NORMAL</div>
           <div id="can-conf" class="text-[11px] text-cyan-300">Confidence: 97% | Risk: 8/100</div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-black/50 border border-white/10 text-[10px] text-gray-300 space-y-0.5">
+          <div class="text-green-400 font-bold">MODEL CARD (can_anomaly.onnx)</div>
+          <div>Data: Synthetic (2,000 train / 400 eval)</div>
+          <div>Eval Acc: 100% (synthetic) • 8.7 KB ONNX</div>
         </div>
         <div class="space-y-2">
           <div class="text-gray-400 text-[10px]">INJECT TELEMETRY / FAULT</div>
