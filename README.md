@@ -45,3 +45,21 @@ flowchart LR
 - **No physical hardware / kernel execution:** Does not execute real QEMU ARM64 binaries or bind to a host Linux `vcan0` socket.
 - **Synthetic training data:** `can_anomaly.onnx` was trained on synthetic 4-feature telemetry windows (`[can_id, dlc, delta_ms, syscall_risk]`), not real hospital/automotive CAN captures.
 - **Browser memory cap:** Uploaded firmware binaries are capped at **25 MB** to prevent tab memory exhaustion.
+
+## Per-Section Entropy Chart
+
+The Firmware Analyzer tab (`#ent-canvas`) renders a 32-chunk Shannon entropy bar chart with magic-byte classification (`SQUASHFS`, `GZIP`, `XZ`, `ELF`, `UIMAGE`, `DTB`, `UNKNOWN`), flagging only sections where entropy > 7.2 **and** the magic type is `UNKNOWN`.
+
+<!-- Screenshot placeholder: per-section entropy chart -->
+![Per-Section Entropy Chart](docs/entropy_chart_placeholder.png)
+
+## What Is Verified vs. Simulated
+
+| Component | Status | Verification / Notes |
+| --- | --- | --- |
+| DBC Parser (`dbc_parser.js`) | **Verified** | Cross-checked against Python `cantools==45.3.1` on 5 messages including Motorola `@0` big-endian & signed signals (`tests/dbc_parser.test.mjs`). |
+| Firmware Entropy & Magic-Byte Detector (`twin_engine.js`) | **Verified** | Tested on synthetic SquashFS vs. unknown high-entropy sections and a real `gzip` binary fixture (`tests/twin_engine.test.mjs`). |
+| UDS (ISO 14229) & J1939 Decoders (`protocol_decoders.js`) | **Verified** | Unit-tested for positive (`+0x40`), negative (`0x7F` NRC), and 29-bit J1939 PGN/SPN extraction (`tests/protocol_decoders.test.mjs`). |
+| CAN-FD Bit-Timing Calculator (`protocol_decoders.js`) | **Verified** | Unit-tested for nominal/data phase bitrate and sample point math (`tests/protocol_decoders.test.mjs`). |
+| `can_anomaly.onnx` & `scoreCanWindow()` | **Synthetic** | Trained & evaluated on synthetic CAN windows (`seed=42` train, `seed=99` eval); 100% on easy synthetic set, 46.5% (ONNX) / 25.0% (heuristic) on hard noisy synthetic set. See [MODEL_CARD.md](MODEL_CARD.md). |
+| Live CAN Bus / QEMU RK3568 Telemetry | **Simulated** | Generated in-browser (`generateCanFrame()`) with a 32-frame `"warm-up: synthetic baseline"` pre-seed. See [docs/SOCKETCAN.md](docs/SOCKETCAN.md) for real `vcan0` / `candump` usage. |
