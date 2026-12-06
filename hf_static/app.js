@@ -20,7 +20,8 @@ tabs.forEach((btn) => {
 // --- TAB 1: CAN-FD OSCILLOSCOPE ---
 let canMode = "NORMAL";
 let activeDbc = new Map();
-const canHistory = [];
+// Pre-seed 32 frames so ONNX 1D-CNN activates immediately on load instead of waiting 32 * 550ms (~17.6s)
+const canHistory = Array.from({ length: 32 }, () => generateCanFrame("NORMAL"));
 const scopeCanvas = document.getElementById("scope-canvas");
 const sCtx = scopeCanvas.getContext("2d");
 
